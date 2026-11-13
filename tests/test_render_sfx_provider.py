@@ -6,7 +6,7 @@ from pathlib import Path
 
 from app.models import Character, DialogueLine, Scene, SoundCue
 from app.render import RenderService
-from app.sfx import synth_sound
+from app.sfx import silence, synth_sound
 from app.store import ProjectStore
 
 
@@ -37,8 +37,13 @@ class FakeOpenverseProvider:
         )
 
 
+class FakeTTS:
+    def synthesize(self, *, output_path, **kwargs):
+        silence(output_path, 120)
+
+
 def test_render_uses_openverse_provider_for_known_sfx(tmp_path):
-    store = ProjectStore(tmp_path / "projects")
+    store = ProjectStore(tmp_path / "projects", db_path=tmp_path / "test.sqlite3")
     project = store.create_project("SFX", "ru")
     character = Character(name="Narrator", voice="aleksandr")
     project = store.add_character(project.id, character)
@@ -48,7 +53,7 @@ def test_render_uses_openverse_provider_for_known_sfx(tmp_path):
     store.add_sound_cue(project.id, scene.id, SoundCue(type="birds", start_ms=0, duration_ms=500, level=0.2))
 
     provider = FakeOpenverseProvider(tmp_path / "fake")
-    service = RenderService(store, sfx_provider=provider)
+    service = RenderService(store, tts_provider=FakeTTS(), sfx_provider=provider)
     job = service.render_final_mix(project.id)
 
     assert job.status == "done"

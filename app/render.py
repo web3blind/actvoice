@@ -7,6 +7,7 @@ from typing import Dict, List
 
 from app.config import DEFAULT_SAMPLE_RATE
 from app.models import Artifact, Project, RenderJob, RenderStatus
+from app.path_safety import checked_path, path_component
 from app.sfx import silence, synth_sound
 from app.sfx_provider import DEFAULT_OPENVERSE_QUERIES, OpenverseSFXProvider
 from app.store import ProjectStore
@@ -42,10 +43,7 @@ class RenderService:
         return self.jobs[job_id]
 
     def _render(self, project: Project, job: RenderJob) -> Artifact:
-        project_dir = self.store.project_dir(project.id)
-        build_dir = project_dir / "build"
-        lines_dir = build_dir / "lines"
-        scenes_dir = build_dir / "scenes"
+        build_dir, lines_dir, scenes_dir = self._preflight_paths(project)
         lines_dir.mkdir(parents=True, exist_ok=True)
         scenes_dir.mkdir(parents=True, exist_ok=True)
 
@@ -192,6 +190,43 @@ class RenderService:
             wav_url=f"/api/projects/{project.id}/artifact.wav",
             render_manifest_url=f"/api/projects/{project.id}/render-manifest.json",
         )
+
+    def _preflight_paths(self, project: Project) -> tuple[Path, Path, Path]:
+        # Queue workers call _render directly; model validation alone is not a boundary.
+        path_component(project.id)
+        for scene in project.scenes:
+            path_component(scene.id)
+            if scene.ambience:
+                path_component(scene.ambience)
+            for line in scene.lines:
+                path_component(line.id)
+            for cue in scene.cues:
+                path_component(cue.id)
+                path_component(cue.type)
+
+        root = self.store.root.resolve()
+        project_dir = checked_path(root, project.id)
+        build = checked_path(project_dir, "build")
+        lines = checked_path(build, "lines")
+        scenes = checked_path(build, "scenes")
+        cache = checked_path(build, "sfx_cache")
+        for name in ("raw", "ready"):
+            checked_path(cache, name)
+        if cache.is_dir():
+            for existing in cache.rglob("*"):
+                checked_path(existing.parent, existing.name)
+        for name in ("final_mix.wav", "final_mix.mp3", "final_mix.concat.txt", "render_manifest.json"):
+            checked_path(build, name)
+        for scene in project.scenes:
+            for index, line in enumerate(scene.lines):
+                stem = f"{scene.id}_{index:03d}_{line.id}"
+                for suffix in (".wav", ".txt", "_pause.wav"):
+                    checked_path(lines, stem + suffix)
+            for suffix in ("empty.wav", "dialogue.wav", "dialogue.concat.txt", "ambience.wav", "mixed.wav"):
+                checked_path(scenes, f"{scene.id}_{suffix}")
+            for index, cue in enumerate(scene.cues):
+                checked_path(scenes, f"{scene.id}_cue_{index:03d}_{cue.type}.wav")
+        return build, lines, scenes
 
     def _synthesize_line(
         self,

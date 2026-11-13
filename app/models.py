@@ -6,6 +6,8 @@ from uuid import uuid4
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.path_safety import path_component
+
 
 class TTSProviderName(str, Enum):
     rhvoice = "rhvoice"
@@ -37,6 +39,8 @@ class Character(BaseModel):
 
 
 class DialogueLine(BaseModel):
+    _safe_id = field_validator("id")(path_component)
+
     id: str = Field(default_factory=lambda: uuid4().hex[:12])
     speaker_id: str
     text: str
@@ -94,6 +98,8 @@ class SoundCueAnchor(BaseModel):
 
 
 class SoundCue(BaseModel):
+    _safe_id = field_validator("id")(path_component)
+
     id: str = Field(default_factory=lambda: uuid4().hex[:12])
     type: str
     start_ms: int = 0
@@ -106,9 +112,7 @@ class SoundCue(BaseModel):
     @classmethod
     def _type_not_blank(cls, value: str) -> str:
         value = value.strip().lower()
-        if not value:
-            raise ValueError("type must not be blank")
-        return value
+        return path_component(value)
 
     @field_validator("start_ms", "duration_ms")
     @classmethod
@@ -126,6 +130,15 @@ class SoundCue(BaseModel):
 
 
 class Scene(BaseModel):
+    _safe_id = field_validator("id")(path_component)
+
+    @field_validator("ambience")
+    @classmethod
+    def _safe_ambience(cls, value: Optional[str]) -> Optional[str]:
+        if value:
+            path_component(value)
+        return value
+
     id: str = Field(default_factory=lambda: uuid4().hex[:12])
     title: str
     ambience: Optional[str] = "room_tone"
@@ -152,6 +165,8 @@ class Artifact(BaseModel):
 
 
 class Project(BaseModel):
+    _safe_id = field_validator("id")(path_component)
+
     id: str = Field(default_factory=lambda: uuid4().hex[:12])
     title: str
     language: str = "ru"
