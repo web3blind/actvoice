@@ -11,7 +11,7 @@ from app.path_safety import checked_path, path_component
 from app.sfx import silence, synth_sound
 from app.sfx_provider import DEFAULT_OPENVERSE_QUERIES, OpenverseSFXProvider
 from app.store import ProjectStore
-from app.tts import RHVOICE_DEFAULT_EN_VOICE, RHVOICE_DEFAULT_RU_VOICE, default_tts_provider
+from app.tts import RHVOICE_DEFAULT_EN_VOICE, RHVOICE_DEFAULT_RU_VOICE, RHVoiceProvider, default_tts_provider
 
 
 class RenderService:
@@ -244,10 +244,17 @@ class RenderService:
     ) -> dict:
         if provider == "nosana":
             from app.nosana_tts import OptionalNosanaProvider
-            optional = self.tts_provider if isinstance(self.tts_provider, OptionalNosanaProvider) else OptionalNosanaProvider()
             language = {"ru": "Russian", "en": "English"}.get(project_language.lower().split("-")[0])
             if language is None:
                 raise ValueError("Nosana prototype supports ru/en projects only")
+            if isinstance(self.tts_provider, RHVoiceProvider):
+                # Explicit local/offline selection must never instantiate a remote fallback.
+                local_voice = RHVOICE_DEFAULT_RU_VOICE if language == "Russian" else RHVOICE_DEFAULT_EN_VOICE
+                result = self.tts_provider.synthesize(text=text, voice=local_voice,
+                    output_path=output_path, rate=rate, pitch=pitch, volume=volume)
+                return {"provider": result.provider, "voice": result.voice, "requested_provider": provider,
+                        "fallback_used": True, "fallback_reason": "Nosana disabled by local/offline provider"}
+            optional = self.tts_provider if isinstance(self.tts_provider, OptionalNosanaProvider) else OptionalNosanaProvider()
             result = optional.synthesize(text=text, voice=voice, output_path=output_path,
                 provider="nosana", language=language, rate=rate, pitch=pitch, volume=volume)
             metadata = {}
