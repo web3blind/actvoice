@@ -1,7 +1,6 @@
-"""Unqualified Qwen 0.6B adapter; no runtime/weights installed by ActVoice.
+"""Qwen 0.6B audio adapter; qualified offline loading lives in nosana_runtime.
 
-There is deliberately no turnkey loader or deployment entrypoint: tokenizer pin
-binding and model EOS/completeness instrumentation are unresolved prerequisites.
+The raw adapter still fails closed without an instance-bound completion guard.
 """
 from __future__ import annotations
 
