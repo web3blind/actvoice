@@ -90,6 +90,13 @@ def test_node_operator_interop_and_secure_state(tmp_path):
         assert consume(wrong).returncode == 2
         wrong = dict(envelope, keyfingerprint='00'*32)
         assert consume(wrong).returncode == 2
+        assert consume(dict(envelope, token='plaintext')) .returncode == 2
+        invalid = subprocess.run(['openssl','pkeyutl','-encrypt','-pubin','-inkey',str(state/'public-key.pem'),
+            '-pkeyopt','rsa_padding_mode:oaep','-pkeyopt','rsa_oaep_md:sha256',
+            '-pkeyopt','rsa_mgf1_md:sha256','-pkeyopt',
+            'rsa_oaep_label:'+('ACTVOICE-BOOTSTRAP-v1:'+metadata['attempt']).encode().hex()],
+            input=b'\xc1'*43,capture_output=True,check=True).stdout
+        assert consume(dict(envelope,ciphertext=base64.b64encode(invalid).decode())).returncode == 2
         assert consume(envelope).returncode == 0
         token_path = state/'service-token'
         assert (token_path.stat().st_mode & 0o777) == 0o600
@@ -118,6 +125,7 @@ def test_node_real_https_bootstrap_to_fixture(tmp_path):
         bootstrap_attempt=metadata['attempt'])
     sock = socket.socket();sock.bind(('127.0.0.1',0));port = sock.getsockname()[1]
     server = uvicorn.Server(uvicorn.Config(app,log_level='critical',access_log=False,
+        timeout_keep_alive=1,timeout_graceful_shutdown=2,
         ssl_keyfile=str(key),ssl_certfile=str(cert)))
     thread = threading.Thread(target=lambda:server.run(sockets=[sock]),daemon=True)
     thread.start()
@@ -136,6 +144,8 @@ def test_node_real_https_bootstrap_to_fixture(tmp_path):
         audio = session.post(endpoint+'/synthesize',json={'text':'Test.','language':'English','speaker':'Ryan'},
             headers={'Authorization':'Bearer '+token},verify=str(cert),timeout=10)
         assert audio.status_code == 200 and audio.content.startswith(b'RIFF')
+        audio.close()
+        session.close()
     finally:
         server.should_exit=True
         thread.join(10)

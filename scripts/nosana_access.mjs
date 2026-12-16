@@ -8,6 +8,7 @@ import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync,
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const fail = () => { throw new Error('Operator state or bootstrap rejected'); };
 function outsideRepo(input) {
+  if (typeof input !== 'string' || !path.isAbsolute(input)) fail();
   const target = path.resolve(input);
   if (target === repo || target.startsWith(repo + path.sep)) fail();
   for (let current = target; current !== path.dirname(current); current = path.dirname(current)) {
@@ -49,7 +50,7 @@ export function storeEnvelope(input, envelope) {
   if (ciphertext.toString('base64') !== envelope.ciphertext) fail();
   const token = privateDecrypt({key, padding:constants.RSA_PKCS1_OAEP_PADDING, oaepHash:'sha256',
     oaepLabel:Buffer.from('ACTVOICE-BOOTSTRAP-v1:'+metadata.attempt)}, ciphertext);
-  if (!/^[A-Za-z0-9_-]{43}$/.test(token.toString('ascii')) || token.length !== 43) fail();
+  if (!/^[A-Za-z0-9_-]{43}$/.test(token.toString('utf8')) || token.length !== 43) fail();
   const target = path.join(dir,'service-token');
   fs.writeFileSync(target, token, {mode:0o600, flag:'wx'});
   token.fill(0);
@@ -57,6 +58,7 @@ export function storeEnvelope(input, envelope) {
 }
 export async function fetchBootstrap(input, endpoint) {
   secureState(input);
+  if (typeof endpoint !== 'string' || /[\\\\?#\s]/.test(endpoint)) fail();
   const url = new URL(endpoint);
   if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash ||
       url.pathname !== '/bootstrap') fail();
