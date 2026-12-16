@@ -2,17 +2,27 @@
 
 Accessible-first audio drama production service for humans and AI agents.
 
-## Experimental optional Nosana provider (CPU-qualified only)
+## Experimental optional Nosana provider — actual GPU-qualified prototype
 
-The `agent/nosana-tts-prototype` branch adds an **off-by-default prototype**, not a
-working public Nosana GPU service. Synthetic CPU tests connect a real HTTP worker,
-client, strict WAV validation, existing renderer and FFmpeg MP3 conversion. Their
-manifest truthfully says `fixture`; they prove neither CUDA nor speech quality.
-See [the protocol and qualification gates](docs/nosana-prototype.md).
-The branch also includes a real pinned offline Qwen runtime image build,
-instance-scoped EOS capture and encrypted operator bearer bootstrap;
-[runtime documentation](docs/nosana-runtime.md) distinguishes remote CPU build
-qualification from the still-required real GPU/speech checks.
+The `agent/nosana-tts-prototype` branch adds an **off-by-default provider** for
+Qwen3-TTS on Nosana. The immutable BF16 image completed actual authenticated
+Russian/English rendering with Ryan and Vivian through the existing renderer and
+FFmpeg MP3 pipeline. No Edge or fixture fallback was used in those GPU checks.
+See [actual GPU evidence, measured limits and reproduction](docs/nosana-gpu-qualification.md)
+and the [machine-readable qualification receipt](runtime/gpu-qualification-20261216.json).
+
+The prototype has pinned offline model/tokenizer bundles, an EOS completion guard,
+encrypted bearer bootstrap and per-line actual/requested provenance. Ordinary
+Edge → RHVoice and explicit-local privacy remain preserved. A separate CPU suite
+reports 185 passed and two RHVoice-dependent skips; its synthetic fixtures are
+not GPU evidence. [Protocol](docs/nosana-prototype.md) and
+[runtime setup](docs/nosana-runtime.md) document the boundaries.
+
+This is not a permanent public GPU endpoint or production promotion. The paid
+qualification lease was stopped afterwards. The existing public site is bilingual
+API/MCP documentation, not a visual scene editor; the Nosana path remains in this
+experimental branch. Request latency was slower than real-time, and three short
+samples are not long-form or subjective voice-naturalness acceptance.
 
 Domain target: `actvoice.xyz`
 
