@@ -7,7 +7,7 @@ import subprocess
 from fastapi.testclient import TestClient
 import pytest
 from app.nosana_worker import create_worker
-from tests.nosana_fixture import FixtureEngine
+from nosana_fixture import FixtureEngine
 
 ATTEMPT = '12'*16
 
