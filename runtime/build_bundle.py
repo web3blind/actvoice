@@ -1,4 +1,5 @@
 """Build-time only: copy two exact public snapshots into a self-contained tree."""
+import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -31,6 +32,8 @@ with tempfile.TemporaryDirectory() as cache:
     license_url = ('https://raw.githubusercontent.com/QwenLM/Qwen3-TTS/'
                    '022e286b98fbec7e1e916cb940cdf532cd9f488e/LICENSE')
     license_text = urllib.request.urlopen(license_url, timeout=30).read()
+    if hashlib.sha256(license_text).hexdigest() != 'a44a6081c73ad75f0255bb2bb5cab74ef1829565a895a24e53a4f11290ab7655':
+        raise RuntimeError('source license checksum mismatch')
     for name in ('LICENSE-SDK', 'LICENSE-MODEL', 'LICENSE-TOKENIZER'):
         (root/name).write_bytes(license_text)
 manifest = write_manifest(root)

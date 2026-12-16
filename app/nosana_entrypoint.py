@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import sys
 
-from app.nosana_runtime import engine_factory, require_cuda, verify_bundle
+from app.nosana_runtime import engine_factory, require_cuda, verify_pinned_bundle
 
 
 def main():
@@ -22,7 +22,7 @@ def main():
         return 0
     if args.offline_verify:
         root = os.environ.get('ACTVOICE_QWEN_BUNDLE', '/opt/qwen-bundle')
-        manifest = verify_bundle(root)
+        manifest = verify_pinned_bundle(root)
         # Import/register SDK configs without instantiating any model weights.
         from qwen_tts.core.models.configuration_qwen3_tts import Qwen3TTSConfig
         config = Qwen3TTSConfig.from_pretrained(root, local_files_only=True, trust_remote_code=False)
@@ -31,14 +31,21 @@ def main():
             'tokenizerModelType': tokenizer['model_type'], 'manifest': manifest}, sort_keys=True))
         return 0
     secret_path = os.environ.get('ACTVOICE_SERVICE_TOKEN_FILE')
-    if not secret_path:
-        raise RuntimeError('ACTVOICE_SERVICE_TOKEN_FILE required; no default bearer')
-    token = Path(secret_path).read_text().strip()
-    if len(token) < 32:
-        raise RuntimeError('service bearer too short')
+    public_key = os.environ.get('ACTVOICE_BOOTSTRAP_PUBLIC_KEY')
+    attempt = os.environ.get('ACTVOICE_BOOTSTRAP_ATTEMPT')
     from app.nosana_worker import create_worker
     import uvicorn
-    app = create_worker(engine_factory, token=token)
+    if public_key is not None or attempt is not None:
+        if secret_path is not None:
+            raise RuntimeError('bootstrap and token file are mutually exclusive')
+        app = create_worker(engine_factory, bootstrap_public_key=public_key, bootstrap_attempt=attempt)
+    else:
+        if not secret_path:
+            raise RuntimeError('public bootstrap key/attempt or service token file required')
+        token = Path(secret_path).read_text().strip()
+        if len(token) < 32:
+            raise RuntimeError('service bearer too short')
+        app = create_worker(engine_factory, token=token)
     uvicorn.run(app, host='0.0.0.0', port=8000, workers=1, access_log=False, log_level='warning')
     return 0
 

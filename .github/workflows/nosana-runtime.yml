@@ -44,7 +44,7 @@ jobs:
         if: ${{ !inputs.resolve_only }}
         run: |
           docker run --rm --network none actvoice-qwen:qualification --offline-verify
-          docker run --rm --network none --entrypoint python actvoice-qwen:qualification runtime/characterize.py
+          docker run --rm --network none --entrypoint python actvoice-qwen:qualification -m runtime.characterize
           set +e
           docker run --rm --network none actvoice-qwen:qualification --cuda-check
           result=$?

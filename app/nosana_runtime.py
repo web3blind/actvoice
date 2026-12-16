@@ -12,6 +12,9 @@ from app.nosana_qwen import MODEL_REPO, MODEL_REVISION, TOKENIZER_REVISION, Qwen
 
 TOKENIZER_REPO = 'Qwen/Qwen3-TTS-Tokenizer-12Hz'
 BUDGET = 1536
+# Canonical manifest captured from real pinned snapshots in remote build; the
+# safetensors hashes independently match the exact HF revision's LFS metadata.
+BUNDLE_MANIFEST_SHA256 = '3f2d43a6993327c7756dfe94993383a7bca767b7f734e82cd5f44798db07440f'
 SOURCES = {'model': {'repo': MODEL_REPO, 'revision': MODEL_REVISION},
            'tokenizer': {'repo': TOKENIZER_REPO, 'revision': TOKENIZER_REVISION}}
 
@@ -23,7 +26,7 @@ def bundle_files(root):
         resolved = path.resolve(strict=True)
         if not resolved.is_relative_to(root):
             raise ValueError('bundle symlink escapes root')
-        if path.is_file() and path.name != 'manifest.json':
+        if path.is_file() and path != root/'manifest.json':
             relative = path.relative_to(root).as_posix()
             digest = hashlib.sha256()
             with path.open('rb') as stream:
@@ -49,6 +52,14 @@ def verify_bundle(root):
         raise ValueError('bundle provenance mismatch')
     if not manifest.get('files') or manifest['files'] != bundle_files(root):
         raise ValueError('bundle checksum mismatch')
+    return manifest
+
+
+def verify_pinned_bundle(root):
+    manifest = verify_bundle(root)
+    canonical = json.dumps(manifest, sort_keys=True, separators=(',', ':')).encode()
+    if hashlib.sha256(canonical).hexdigest() != BUNDLE_MANIFEST_SHA256:
+        raise ValueError('bundle does not match approved content pin')
     return manifest
 
 
@@ -133,7 +144,7 @@ def load_engine(bundle):
     torch = require_cuda()
     os.environ['HF_HUB_OFFLINE'] = '1'
     os.environ['TRANSFORMERS_OFFLINE'] = '1'
-    verify_bundle(bundle)
+    verify_pinned_bundle(bundle)
     bundle = str(Path(bundle).resolve(strict=True))
     from qwen_tts import Qwen3TTSModel
     model = Qwen3TTSModel.from_pretrained(bundle, device_map='cuda:0',

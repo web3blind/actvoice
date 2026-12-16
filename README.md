@@ -9,6 +9,10 @@ working public Nosana GPU service. Synthetic CPU tests connect a real HTTP worke
 client, strict WAV validation, existing renderer and FFmpeg MP3 conversion. Their
 manifest truthfully says `fixture`; they prove neither CUDA nor speech quality.
 See [the protocol and qualification gates](docs/nosana-prototype.md).
+The branch also includes a real pinned offline Qwen runtime image build,
+instance-scoped EOS capture and encrypted operator bearer bootstrap;
+[runtime documentation](docs/nosana-runtime.md) distinguishes remote CPU build
+qualification from the still-required real GPU/speech checks.
 
 Domain target: `actvoice.xyz`
 

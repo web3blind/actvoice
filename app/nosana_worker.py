@@ -100,7 +100,13 @@ class EngineProcess:
             self.lock.release()
 
 
-def create_worker(factory, *, token, generation_timeout=120):
+def create_worker(factory, *, token=None, bootstrap_public_key=None, bootstrap_attempt=None, generation_timeout=120):
+    envelope = None
+    if bootstrap_public_key is not None or bootstrap_attempt is not None:
+        if token is not None:
+            raise ValueError('fixed bearer and bootstrap are mutually exclusive')
+        from app.nosana_bootstrap import create_bootstrap
+        token, envelope = create_bootstrap(bootstrap_public_key, bootstrap_attempt)
     if not token or any(ord(c) < 33 or ord(c) > 126 for c in token):
         raise ValueError('service bearer required')
     engine = EngineProcess(factory, generation_timeout=generation_timeout)
@@ -116,6 +122,12 @@ def create_worker(factory, *, token, generation_timeout=120):
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.engine = engine
     admission = asyncio.Lock()
+
+    if envelope is not None:
+        @app.get('/bootstrap')
+        async def bootstrap():
+            # Stable, public ciphertext. GET cannot consume/rekey the bearer.
+            return JSONResponse(envelope, headers={'Cache-Control': 'no-store'})
 
     @app.get('/healthz')
     async def health():

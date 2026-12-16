@@ -3,6 +3,11 @@ FROM pytorch/pytorch@sha256:77f17f843507062875ce8be2a6f76aa6aa3df7f9ef1e31d9d743
 ENV PIP_NO_CACHE_DIR=1 HF_HUB_DISABLE_XET=1 PYTHONDONTWRITEBYTECODE=1 \
     OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 WORKDIR /opt/actvoice
+# Version verified against Launchpad's published jammy/amd64 metadata.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    'sox=14.4.2+git20190427-2+deb11u2ubuntu0.22.04.1' \
+    && dpkg-query -W sox libsox3 libsox-fmt-base \
+    && rm -rf /var/lib/apt/lists/*
 COPY runtime/requirements.lock /opt/runtime-requirements.lock
 RUN python --version && command -v openssl && openssl version \
     && python -m pip install --require-hashes -r /opt/runtime-requirements.lock \
@@ -25,7 +30,7 @@ LABEL org.opencontainers.image.source="https://github.com/web3blind/actvoice" \
 ENV HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 \
     ACTVOICE_QWEN_BUNDLE=/opt/qwen-bundle
 COPY --from=bundle /opt/qwen-bundle /opt/qwen-bundle
-COPY app/__init__.py app/nosana_contract.py app/nosana_qwen.py app/nosana_runtime.py app/nosana_entrypoint.py app/nosana_worker.py ./app/
+COPY app/__init__.py app/nosana_contract.py app/nosana_qwen.py app/nosana_runtime.py app/nosana_entrypoint.py app/nosana_worker.py app/nosana_bootstrap.py ./app/
 COPY runtime/characterize.py ./runtime/characterize.py
 RUN useradd --uid 10001 --create-home actvoice
 USER 10001:10001

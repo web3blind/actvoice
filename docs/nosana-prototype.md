@@ -3,8 +3,9 @@
 ## Scope and operator opt-in
 
 Existing free Edge→RHVoice behavior is unchanged by default, including factory
-return type. No job creation, wallet, payment, lifecycle key, model download,
-training, cloning or automatic paid retry is implemented. Existing local/offline
+return type. No job creation, wallet, payment, lifecycle key, training, cloning or
+automatic paid retry is implemented. Public pinned weights download only during
+explicit remote runtime image qualification, never application startup. Existing local/offline
 and edge-only factory modes remain unchanged; optional remote routing currently
 requires the default `free` mode. Existing API/MCP voice catalog consumers can
 reuse `list_voices` when the optional wrapper is enabled.
@@ -55,34 +56,30 @@ internet-facing ingress. Client connect/read deadlines 5/135s, bounded response,
 redirect rejection, no environment proxy/netrc, no inference retry. A stalled read
 can last its read timeout; this is not a separately cancellable HTTP total timer.
 
-## Qwen adapter: unqualified, fails closed
+## Qwen runtime: offline image, CUDA still unqualified
 
-`QwenCandidateEngine` calls the actual `generate_custom_voice(text, language,
-speaker, non_streaming_mode=True, max_new_tokens=1536)` API and converts its one
-finite mono waveform to PCM16. No instruction control for this 0.6B model.
-It requires an independently pinned/offline-loaded Qwen3TTSModel and an
-instrumented EOS/completeness guard. **No qualified guard or turnkey loader is
-supplied.** Missing guard fails warmup before torch import. A future qualified
-loader must bind both model and speech tokenizer and verify them, not just pass
-revision strings. CUDA availability, all model parameter placement, both languages,
-both stock presets and successful warmup are required before readiness. CPU
-fixture readiness is never advertised as CUDA readiness.
+`QwenCandidateEngine` remains fail-closed without a completion guard (before torch
+import). `app.nosana_runtime.engine_factory` now supplies the real offline loader
+and instance-scoped guard. See [runtime qualification](nosana-runtime.md) for the
+pinned base, full Python hash lock, model/tokenizer content binding, CLI and
+application-level encrypted bearer bootstrap. The guard captures raw talker
+sequences before upstream slices away EOS; missing/nonterminal EOS, cap stop,
+multiple calls, malformed batches and stale completion fail closed. WAV/header
+alone is never completion evidence.
 
-Pinned primary-source candidates:
+Readiness requires CUDA, all model/tokenizer parameters and buffers on CUDA,
+Russian/English, Ryan/Vivian and a guarded warmup. No voice cloning, instruction
+control, CPU fallback, automatic GPU lifecycle or paid retry. A real downloaded
+model image has been built on the standard remote CPU runner; this does **not**
+prove CUDA execution, VRAM, latency or audible RU/EN completeness/accent.
 
-- Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice:
-  `85e237c12c027371202489a0ec509ded67b5e4b5`
-- Qwen/Qwen3-TTS-Tokenizer-12Hz:
-  `7dd38ad4e9bad454aae9cd937d0cd577604fe229`
+Pinned public snapshots:
+
+- Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice: `85e237c12c027371202489a0ec509ded67b5e4b5`
+- Qwen/Qwen3-TTS-Tokenizer-12Hz: `7dd38ad4e9bad454aae9cd937d0cd577604fe229`
 - QwenLM/Qwen3-TTS source: `022e286b98fbec7e1e916cb940cdf532cd9f488e`
-- qwen-tts 0.1.1, upstream transformers 4.57.3, accelerate 1.12.0:
-  source-derived pins, **not** a tested complete runtime lock.
-
-The high-level API's returned WAV/header proves neither EOS nor full speech.
-Token-cap termination must fail, not silently produce truncated speech. Actual
-runtime instrumentation and audible RU/EN completeness/accent checks remain
-mandatory. No CUDA compatibility lock, image digest or minimum VRAM claim exists.
-No NN dependency, weights or GPU use is part of the CPU CI.
+- qwen-tts 0.1.1, transformers 4.57.3, accelerate 1.12.0, torch/torchaudio 2.6.0;
+  transitive versions and hashes are committed in `runtime/requirements.lock`.
 
 ## Nosana deployment remains a separate gated operation
 
@@ -97,28 +94,32 @@ Primary references:
 - https://github.com/QwenLM/Qwen3-TTS
 
 Schema excerpts document version 0.1, container job, container/run operations,
-image/gpu/expose/resources and HF repo/target resources. Full live schema access
-was blocked during research; no deployable job or Docker placeholder is shipped.
-Do not invent an HF revision field: immutable packaged models or a verified pinned
-loader must resolve both snapshots without hidden latest downloads. Discover the
-endpoint from the actual job result, never guess it. Plain environment variables
-inside a public/IPFS job definition are **not secret storage**. Verify confidential
-secret delivery or external trusted authenticated ingress before exposing service;
-keep lifecycle keys outside the model container. TLS does not hide text from the
+image/gpu/expose/resources and HF repo/target resources. No deployable job definition
+is shipped; a built runtime image is not an approved Nosana deployment.
+Do not invent an HF revision field: the image packages both exact snapshots.
+Discover the endpoint from the actual job result, never guess it. Plain environment
+variables inside a public/IPFS job definition are **not secret storage**. The
+application bootstrap transports only public RSA key/attempt there; bearer is
+created in the worker and delivered as operator-key-bound OAEP ciphertext.
+Keep lifecycle keys outside the model container. TLS does not hide text from the
 GPU node operator. Sensitive text needs explicit informed approval.
 
-Before paid qualification: complete hashed runtime lock/image digest, offline
-model/tokenizer binding, EOS guard, confidential bearer delivery, TLS ingress,
-GPU memory/latency and actual full-speech checks, bounded job lifetime and verified
-stop. No finance or deployment approval is implied by passing CPU tests.
+Before paid qualification: independently review the image receipt and encrypted
+bootstrap, require TLS ingress, verify actual GPU memory/latency/full speech,
+bounded job lifetime and verified stop. No finance or deployment approval is
+implied by passing CPU tests.
 
 ## Reproduction and evidence
 
-Only the branch-scoped standard public `ubuntu-24.04` GitHub Actions workflow runs
-verification here. Single Python3.12 job, timeout10min, contents read-only, no
-secrets, GPU, cache, artifact upload, deploy or model libraries. It installs normal
-application dependencies plus pytest/httpx and constrains legacy MCP to >=1,<2.
+The automatic branch workflow runs only fast CPU verification. Its Python3.12
+job has timeout10min, contents read-only, no secrets, GPU, cache, artifact upload,
+deploy or model libraries. It installs normal application dependencies plus
+pytest/httpx and constrains legacy MCP to >=1,<2.
 Command: `python -m pytest tests -q -s` (all legacy tests included).
+An explicit dispatch can additionally run the 35-minute standard CPU runtime-image
+qualification described in [nosana-runtime.md](nosana-runtime.md). That job alone
+downloads pinned weights and executes tiny CPU Transformers characterization,
+never Qwen CPU inference, GPU jobs or registry publication.
 
 The first commit deliberately fails on the missing enum capability. The second
 makes that slice green and records connected worker/process-contract RED. Later
