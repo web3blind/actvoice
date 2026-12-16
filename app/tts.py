@@ -278,4 +278,8 @@ def default_tts_provider() -> FallbackTTSProvider | RHVoiceProvider | EdgeTTSPro
         return RHVoiceProvider()
     if mode == "edge":
         return EdgeTTSProvider()
-    return FallbackTTSProvider()
+    free = FallbackTTSProvider()
+    if os.getenv("ACTVOICE_NOSANA_ENABLED") == "1":
+        from app.nosana_tts import configured_optional_provider
+        return configured_optional_provider(free)
+    return free

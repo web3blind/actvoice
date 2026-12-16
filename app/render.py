@@ -240,6 +240,16 @@ class RenderService:
         pitch: int,
         volume: int,
     ) -> dict:
+        if provider == "nosana":
+            from app.nosana_tts import OptionalNosanaProvider
+            optional = self.tts_provider if isinstance(self.tts_provider, OptionalNosanaProvider) else OptionalNosanaProvider()
+            language = {"ru": "Russian", "en": "English"}.get(project_language.lower().split("-")[0])
+            if language is None:
+                raise ValueError("Nosana prototype supports ru/en projects only")
+            result = optional.synthesize(text=text, voice=voice, output_path=output_path,
+                provider="nosana", language=language, rate=rate, pitch=pitch, volume=volume)
+            return {"provider": result.provider, "voice": result.voice, "requested_provider": provider,
+                    "fallback_used": result.fallback_used, "fallback_reason": result.fallback_reason}
         fallback_voice = RHVOICE_DEFAULT_RU_VOICE if project_language.lower().startswith("ru") else RHVOICE_DEFAULT_EN_VOICE
         try:
             result = self.tts_provider.synthesize(

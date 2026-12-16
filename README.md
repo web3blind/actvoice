@@ -2,6 +2,14 @@
 
 Accessible-first audio drama production service for humans and AI agents.
 
+## Experimental optional Nosana provider (CPU-qualified only)
+
+The `agent/nosana-tts-prototype` branch adds an **off-by-default prototype**, not a
+working public Nosana GPU service. Synthetic CPU tests connect a real HTTP worker,
+client, strict WAV validation, existing renderer and FFmpeg MP3 conversion. Their
+manifest truthfully says `fixture`; they prove neither CUDA nor speech quality.
+See [the protocol and qualification gates](docs/nosana-prototype.md).
+
 Domain target: `actvoice.xyz`
 
 ActVoice is designed as a server-side audio drama studio:
