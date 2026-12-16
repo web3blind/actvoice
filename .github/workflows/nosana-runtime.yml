@@ -1,6 +1,6 @@
 name: Nosana runtime qualification
 on:
-  workflow_dispatch:
+  workflow_call:
     inputs:
       resolve_only:
         type: boolean

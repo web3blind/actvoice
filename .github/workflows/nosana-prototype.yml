@@ -3,9 +3,21 @@ on:
   push:
     branches: [agent/nosana-tts-prototype]
   workflow_dispatch:
+    inputs:
+      qualify_runtime:
+        type: boolean
+        default: false
+      resolve_only:
+        type: boolean
+        default: true
 permissions:
   contents: read
 jobs:
+  runtime:
+    if: github.event_name == 'workflow_dispatch' && inputs.qualify_runtime
+    uses: ./.github/workflows/nosana-runtime.yml
+    with:
+      resolve_only: ${{ inputs.resolve_only }}
   cpu-contract:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
