@@ -86,6 +86,8 @@ class RenderService:
                         "tts_requested_voice": character.voice,
                         "tts_fallback_used": synthesis.get("fallback_used", False),
                         "tts_fallback_reason": synthesis.get("fallback_reason"),
+                        **{"tts_"+key: synthesis[key] for key in
+                           ("model", "model_revision", "model_bundle_manifest_sha") if key in synthesis},
                     }
                 )
                 scene_parts.append(wav)
@@ -248,8 +250,14 @@ class RenderService:
                 raise ValueError("Nosana prototype supports ru/en projects only")
             result = optional.synthesize(text=text, voice=voice, output_path=output_path,
                 provider="nosana", language=language, rate=rate, pitch=pitch, volume=volume)
+            metadata = {}
+            if result.provider == "nosana":
+                from app.nosana_runtime import MODEL_METADATA
+                metadata = {key: getattr(result, key, None) for key in MODEL_METADATA}
+                if metadata != MODEL_METADATA:
+                    raise ValueError("unverified Nosana model provenance")
             return {"provider": result.provider, "voice": result.voice, "requested_provider": provider,
-                    "fallback_used": result.fallback_used, "fallback_reason": result.fallback_reason}
+                    "fallback_used": result.fallback_used, "fallback_reason": result.fallback_reason, **metadata}
         fallback_voice = RHVOICE_DEFAULT_RU_VOICE if project_language.lower().startswith("ru") else RHVOICE_DEFAULT_EN_VOICE
         try:
             result = self.tts_provider.synthesize(

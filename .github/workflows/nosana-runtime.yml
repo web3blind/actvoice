@@ -5,8 +5,12 @@ on:
       resolve_only:
         type: boolean
         default: true
+      publish_runtime:
+        type: boolean
+        default: false
 permissions:
   contents: read
+  packages: write
 jobs:
   runtime:
     runs-on: ubuntu-24.04
@@ -57,3 +61,24 @@ jobs:
           set -e
           test "$result" -ne 0
           echo 'No secret file: service correctly refuses startup.'
+      - name: Publish qualified candidate and verify registry digest
+        if: ${{ !inputs.resolve_only && inputs.publish_runtime && github.ref == 'refs/heads/agent/nosana-tts-prototype' }}
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          # Fixed repository and trusted platform SHA only; no client/PR strings.
+          image=ghcr.io/web3blind/actvoice-nosana
+          test "$(docker image inspect actvoice-qwen:qualification --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" = "$GITHUB_SHA"
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u web3blind --password-stdin
+          docker tag actvoice-qwen:qualification "$image:candidate-$GITHUB_SHA"
+          docker push "$image:candidate-$GITHUB_SHA" | tee /tmp/actvoice-push.log
+          digest=$(python -c 'import re; s=open("/tmp/actvoice-push.log").read(); values=re.findall(r"digest: (sha256:[0-9a-f]{64})",s); assert len(values)==1; print(values[0])')
+          docker pull "$image@$digest"
+          docker image inspect "$image@$digest" --format '{{json .RepoDigests}} {{json .Config.Labels}}'
+          docker run --rm --network none "$image@$digest" --offline-verify
+          echo "ACTVOICE_REGISTRY_REFERENCE=$image@$digest"
+          echo 'Candidate publication is NOT live GPU qualification; package visibility must be verified separately.'
+      - name: Remove ephemeral registry login
+        if: always() && inputs.publish_runtime
+        run: docker logout ghcr.io

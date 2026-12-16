@@ -18,9 +18,12 @@ def _engine_main(connection, factory):
     try:
         engine = factory()
         engine.warmup()
-        if engine.provenance not in {'fixture', 'nosana'}:
+        from app.nosana_runtime import OfflineQwenEngine, MODEL_METADATA
+        metadata = dict(MODEL_METADATA) if type(engine) is OfflineQwenEngine else {}
+        if (engine.provenance not in {'fixture', 'nosana'}
+                or (engine.provenance == 'nosana' and not metadata)):
             raise ValueError('engine provenance')
-        connection.send(('ready', engine.provenance))
+        connection.send(('ready', engine.provenance, metadata))
         while True:
             payload = connection.recv()
             audio = engine.synthesize(payload)
@@ -45,6 +48,7 @@ class EngineProcess:
         self.startup_timeout = startup_timeout
         self.ready = False
         self.provider = None
+        self.metadata = {}
         self.process = None
         self.lock = threading.Lock()
 
@@ -57,10 +61,12 @@ class EngineProcess:
         try:
             if not self.connection.poll(self.startup_timeout):
                 raise TimeoutError('engine startup deadline')
-            kind, value = self.connection.recv()
-            if kind != 'ready':
+            message = self.connection.recv()
+            from app.nosana_runtime import MODEL_METADATA
+            if (len(message) != 3 or message[0] != 'ready' or message[1] not in {'fixture', 'nosana'}
+                    or message[2] != (MODEL_METADATA if message[1] == 'nosana' else {})):
                 raise RuntimeError('engine startup failed')
-            self.provider = value
+            _, self.provider, self.metadata = message
             self.ready = True
         except Exception:
             self.close()
@@ -132,7 +138,8 @@ def create_worker(factory, *, token=None, bootstrap_public_key=None, bootstrap_a
     @app.get('/healthz')
     async def health():
         ready = engine.ready and engine.process is not None and engine.process.is_alive()
-        return JSONResponse({'ready': ready, 'provider': engine.provider}, status_code=200 if ready else 503)
+        return JSONResponse({'ready': ready, 'provider': engine.provider,
+                             **(engine.metadata if ready else {})}, status_code=200 if ready else 503)
 
     @app.post('/synthesize')
     async def synthesize(request: Request):
@@ -152,7 +159,8 @@ def create_worker(factory, *, token=None, bootstrap_public_key=None, bootstrap_a
         async with admission:
             try:
                 audio = await asyncio.to_thread(engine.synthesize, payload)
-                return Response(audio, media_type='audio/wav', headers={'X-ActVoice-Provider': engine.provider})
+                return Response(audio, media_type='audio/wav', headers={'X-ActVoice-Provider': engine.provider,
+                    **{'X-ActVoice-'+key.replace('_', '-'): value for key, value in engine.metadata.items()}})
             except TimeoutError:
                 return Response(status_code=504)
             except Exception:

@@ -19,7 +19,7 @@ class QwenCandidateEngine:
     """Wrap an independently pinned/offline-loaded Qwen3TTSModel.
 
     completion_guard must inspect instrumented generation (including EOS and
-    token-cap termination), not just audio. No such qualified guard is supplied.
+    token-cap termination), not just audio. OfflineQwenEngine supplies that guard.
     An unqualified instance fails warmup and cannot become HTTP-ready.
     """
     provenance = 'nosana'

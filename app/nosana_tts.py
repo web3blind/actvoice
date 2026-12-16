@@ -53,6 +53,13 @@ class NosanaHTTPProvider:
                     provenance = response.headers.get('X-ActVoice-Provider')
                     if provenance not in {'fixture', 'nosana'}:
                         raise ValueError('TTS provenance missing')
+                    metadata = {}
+                    if provenance == 'nosana':
+                        from app.nosana_runtime import MODEL_METADATA
+                        metadata = {key: response.headers.get('X-ActVoice-'+key.replace('_', '-'))
+                                    for key in MODEL_METADATA}
+                        if metadata != MODEL_METADATA:
+                            raise ValueError('TTS model provenance missing or unapproved')
                     data = bytearray()
                     deadline = time.monotonic() + 135
                     for chunk in response.iter_content(65536):
@@ -74,7 +81,7 @@ class NosanaHTTPProvider:
         finally:
             if temp is not None:
                 temp.unlink(missing_ok=True)
-        return SynthesisResult(provider=provenance, voice=voice, path=output_path)
+        return SynthesisResult(provider=provenance, voice=voice, path=output_path, **metadata)
 
 
 class OptionalNosanaProvider:

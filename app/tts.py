@@ -34,6 +34,9 @@ class SynthesisResult:
     path: Path
     fallback_used: bool = False
     fallback_reason: str | None = None
+    model: str | None = None
+    model_revision: str | None = None
+    model_bundle_manifest_sha: str | None = None
 
 
 class RHVoiceProvider:

@@ -10,14 +10,23 @@ on:
       resolve_only:
         type: boolean
         default: true
+      publish_runtime:
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
   runtime:
-    if: github.event_name == 'workflow_dispatch' && inputs.qualify_runtime
+    needs: cpu-contract
+    # Manual boolean inputs only; no PR content, dynamic refs or shell interpolation.
+    if: github.event_name == 'workflow_dispatch' && inputs.qualify_runtime && github.ref == 'refs/heads/agent/nosana-tts-prototype'
+    permissions:
+      contents: read
+      packages: write
     uses: ./.github/workflows/nosana-runtime.yml
     with:
       resolve_only: ${{ inputs.resolve_only }}
+      publish_runtime: ${{ inputs.publish_runtime }}
   cpu-contract:
     runs-on: ubuntu-24.04
     timeout-minutes: 10

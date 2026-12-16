@@ -15,6 +15,8 @@ BUDGET = 1536
 # Canonical manifest captured from real pinned snapshots in remote build; the
 # safetensors hashes independently match the exact HF revision's LFS metadata.
 BUNDLE_MANIFEST_SHA256 = '3f2d43a6993327c7756dfe94993383a7bca767b7f734e82cd5f44798db07440f'
+MODEL_METADATA = dict(model=MODEL_REPO, model_revision=MODEL_REVISION,
+                      model_bundle_manifest_sha=BUNDLE_MANIFEST_SHA256)
 SOURCES = {'model': {'repo': MODEL_REPO, 'revision': MODEL_REVISION},
            'tokenizer': {'repo': TOKENIZER_REPO, 'revision': TOKENIZER_REVISION}}
 
