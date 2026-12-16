@@ -8,7 +8,10 @@ import subprocess
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
-from typing import List
+from typing import TYPE_CHECKING, List
+
+if TYPE_CHECKING:
+    from app.nosana_tts import OptionalNosanaProvider
 
 
 EDGE_DEFAULT_RU_VOICE = "ru-RU-DmitryNeural"
@@ -272,7 +275,7 @@ def _normalize_result(result, *, provider: str, voice: str, output_path: Path) -
     return SynthesisResult(provider=provider, voice=voice, path=Path(output_path))
 
 
-def default_tts_provider() -> FallbackTTSProvider | RHVoiceProvider | EdgeTTSProvider:
+def default_tts_provider() -> FallbackTTSProvider | RHVoiceProvider | EdgeTTSProvider | OptionalNosanaProvider:
     mode = os.getenv("ACTVOICE_TTS_MODE", "free").lower()
     if mode in {"rhvoice", "local", "offline"}:
         return RHVoiceProvider()

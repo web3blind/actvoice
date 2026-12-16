@@ -37,9 +37,9 @@ class QwenCandidateEngine:
         import torch
         if not torch.cuda.is_available():
             raise RuntimeError('CUDA required; CPU fallback forbidden')
-        parameters = list(self.model.model.parameters())
-        if not parameters or any(p.device.type != 'cuda' for p in parameters):
-            raise RuntimeError('model must reside on CUDA')
+        tensors = list(self.model.model.parameters()) + list(self.model.model.buffers())
+        if not tensors or any(tensor.device.type != 'cuda' for tensor in tensors):
+            raise RuntimeError('model tensors must reside on CUDA')
         if not {'ryan', 'vivian'} <= {s.lower() for s in self.model.get_supported_speakers()}:
             raise RuntimeError('presets missing')
         if not {'russian', 'english'} <= {s.lower() for s in self.model.get_supported_languages()}:

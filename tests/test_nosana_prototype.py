@@ -66,6 +66,19 @@ def _connected(tmp_path):
         assert (line['tts_provider'], line['tts_voice']) == ('fixture', 'Ryan')
         assert not line['tts_fallback_used']
         assert job.artifact.duration_sec > 0
+        import hashlib
+        import subprocess
+        from pathlib import Path
+        mp3 = Path(job.artifact.mp3_path)
+        probe = subprocess.run(['ffprobe', '-v', 'error', '-show_entries',
+            'stream=codec_name,sample_rate,channels:format=duration', '-of', 'json', str(mp3)],
+            check=True, capture_output=True, text=True)
+        metadata = json.loads(probe.stdout)
+        assert metadata['streams'][0]['codec_name'] == 'mp3'
+        assert metadata['streams'][0]['sample_rate'] == '24000'
+        assert metadata['streams'][0]['channels'] == 1
+        print('CONNECTED_CPU_PROBE=' + json.dumps({'synthetic': True, 'provider': 'fixture',
+            'mp3_sha256': hashlib.sha256(mp3.read_bytes()).hexdigest(), 'ffprobe': metadata}))
         print('CONNECTED_CPU_MANIFEST=' + json.dumps(manifest, ensure_ascii=False))
     finally:
         server.should_exit = True
