@@ -75,6 +75,8 @@ def test_bundle_integrity_and_external_symlinks(tmp_path):
     (tmp_path/'config.json').write_text('{}')
     manifest = r.write_manifest(tmp_path)
     assert r.verify_bundle(tmp_path) == manifest
+    with pytest.raises(ValueError, match='approved content pin'):
+        r.verify_pinned_bundle(tmp_path)  # matching self-written hashes are not provenance
     (tmp_path/'config.json').write_text('{"changed":true}')
     with pytest.raises(ValueError):
         r.verify_bundle(tmp_path)

@@ -66,7 +66,8 @@ carry the exact source SHA. The image is tagged only inside the ephemeral runner
 `docker image inspect .Id` is a local content ID, not an advertised registry digest.
 
 Qualification runs offline bundle/config verification, real SDK import, tiny CPU
-Transformers EOS characterization, CUDA-absence exit3 and missing-credential
+Transformers EOS characterization, native OpenSSL bootstrap round-trip, actual
+factory rejection before CPU model allocation, CUDA-absence exit3 and missing-credential
 startup refusal. No model allocation or speech inference on CPU is allowed.
 Standard public runners:
 https://docs.github.com/en/actions/how-tos/write-workflows/choose-where-workflows-run/choose-the-runner-for-a-job
