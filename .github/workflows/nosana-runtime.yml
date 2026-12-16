@@ -1,0 +1,59 @@
+name: Nosana runtime qualification
+on:
+  workflow_dispatch:
+    inputs:
+      resolve_only:
+        type: boolean
+        default: true
+permissions:
+  contents: read
+jobs:
+  runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Resolve runtime lock (metadata only)
+        if: inputs.resolve_only
+        run: |
+          python -m pip install 'uv==0.9.18'
+          uv pip compile runtime/requirements.in --python-version 3.11 --generate-hashes --output-file /tmp/runtime.lock
+          echo ACTVOICE_LOCK_BEGIN
+          cat /tmp/runtime.lock
+          echo ACTVOICE_LOCK_END
+      - name: Disk admission and ephemeral runner cleanup
+        if: ${{ !inputs.resolve_only }}
+        run: |
+          df -h /
+          # Only unused preinstalled SDKs on this disposable hosted runner.
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          available=$(df --output=avail -B1 / | tail -1)
+          test "$available" -ge 30000000000
+          echo 'Estimated peak 30 GB: compressed/unpacked CUDA base, model, pip packages and Docker layers.'
+          df -h /
+      - name: Build pinned offline image (no push, no cache export)
+        if: ${{ !inputs.resolve_only }}
+        run: |
+          git rev-parse HEAD
+          docker build --progress=plain --build-arg SOURCE_COMMIT="$GITHUB_SHA" -f runtime/Dockerfile -t actvoice-qwen:qualification .
+          docker image inspect actvoice-qwen:qualification --format '{{.Id}} {{.Size}} {{json .Config.Labels}}'
+          df -h /
+      - name: Offline bundle, SDK and fail-closed CPU characterization
+        if: ${{ !inputs.resolve_only }}
+        run: |
+          docker run --rm --network none actvoice-qwen:qualification --offline-verify
+          docker run --rm --network none --entrypoint python actvoice-qwen:qualification runtime/characterize.py
+          set +e
+          docker run --rm --network none actvoice-qwen:qualification --cuda-check
+          result=$?
+          set -e
+          test "$result" -eq 3
+          echo 'CPU CUDA absence: expected exit 3; no Qwen inference attempted.'
+          set +e
+          docker run --rm --network none actvoice-qwen:qualification
+          result=$?
+          set -e
+          test "$result" -ne 0
+          echo 'No secret file: service correctly refuses startup.'

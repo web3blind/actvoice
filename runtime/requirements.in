@@ -1,0 +1,12 @@
+# Full transitive hash lock is resolved on the free hosted runner, never locally.
+qwen-tts==0.1.1
+torch==2.6.0
+torchaudio==2.6.0
+transformers==4.57.3
+accelerate==1.12.0
+fastapi>=0.115,<1
+pydantic>=2.10,<3
+uvicorn>=0.32,<1
+numpy>=1.26,<3
+huggingface-hub>=0.34,<1
+pytest>=8,<9
