@@ -13,9 +13,51 @@ on:
       publish_runtime:
         type: boolean
         default: false
+      qualify_live_gpu:
+        type: boolean
+        default: false
+      gpu_endpoint:
+        type: string
+        default: ''
+      gpu_job:
+        type: string
+        default: ''
+      diagnostic_overlay:
+        type: boolean
+        default: true
 permissions:
   contents: read
 jobs:
+  live-gpu:
+    needs: cpu-contract
+    # Manual trusted-branch qualification only. Inputs are env data and validated in Python.
+    if: github.event_name == 'workflow_dispatch' && inputs.qualify_live_gpu && github.ref == 'refs/heads/agent/nosana-tts-prototype'
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      ACTVOICE_QA_ENDPOINT: ${{ inputs.gpu_endpoint }}
+      ACTVOICE_QA_JOB_ID: ${{ inputs.gpu_job }}
+      ACTVOICE_QA_DIAGNOSTIC_OVERLAY: ${{ inputs.diagnostic_overlay }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Light remote controller dependencies
+        run: |
+          python -m pip install -r requirements.txt 'mcp>=1,<2'
+          if ! command -v ffmpeg >/dev/null; then sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg; fi
+      - name: Actual authenticated GPU to ActVoice render, no fallback
+        env:
+          ACTVOICE_GPU_QA_TOKEN: ${{ secrets.ACTVOICE_GPU_QA_TOKEN }}
+        run: python -m scripts.qualify_nosana_gpu
   runtime:
     needs: cpu-contract
     # Manual boolean inputs only; no PR content, dynamic refs or shell interpolation.
