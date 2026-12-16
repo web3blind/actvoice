@@ -1,0 +1,156 @@
+{
+  "scope": "Bounded experimental GPU qualification; not a production promotion or quality comparison",
+  "date": "2026-12-16",
+  "source_commit": "11ba214caec8cf13f10b2f84d51ecf29f66f64ac",
+  "controller_commit": "c551f6575ff1ed8a5af855c958399906370256f5",
+  "image": "ghcr.io/web3blind/actvoice-nosana@sha256:85092edf7cbf1827df4676f2dc7e8b0e3e53c2a2e486ce075fdb4b46ece72265",
+  "precision": "BF16; unsupported BF16 fails before loading, no FP16 fallback",
+  "diagnostic_overlay": false,
+  "model": "Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice",
+  "model_revision": "85e237c12c027371202489a0ec509ded67b5e4b5",
+  "tokenizer_revision": "7dd38ad4e9bad454aae9cd937d0cd577604fe229",
+  "bundle_manifest_sha256": "3f2d43a6993327c7756dfe94993383a7bca767b7f734e82cd5f44798db07440f",
+  "build_cpu_ci": "https://github.com/web3blind/actvoice/actions/runs/49771565734",
+  "actual_gpu_render_ci": "https://github.com/web3blind/actvoice/actions/runs/49775262841",
+  "actual_gpu_ci_job": 153344908186,
+  "pipeline": "Real HTTPS -> NosanaHTTPProvider -> OptionalNosanaProvider -> RenderService -> FFmpeg MP3, no fallback",
+  "cpu_tests": {
+    "passed": 185,
+    "skipped": 2,
+    "skip_reason": "RHVoice unavailable on hosted runner"
+  },
+  "gpu": {
+    "name": "NVIDIA GeForce RTX 4090",
+    "device_memory_peak_mib": 2940,
+    "device_memory_total_mib": 24564,
+    "sample_interval_seconds": 2,
+    "samples": 181,
+    "measurement": "nvidia-smi total assigned device memory including CUDA/cache, not model-only allocation",
+    "image_pull_and_start_events_verified": true
+  },
+  "samples": [
+    {
+      "name": "ru-ryan",
+      "input_text": "Это настоящая русская речь на GPU. Начало и конец реплики должны быть слышны полностью.",
+      "voice": "Ryan",
+      "language": "ru",
+      "actual_provider": "nosana",
+      "fallback_used": false,
+      "speech_seconds": 7.52,
+      "mp3_seconds": 7.584,
+      "request_seconds": 11.955655726000003,
+      "real_time_factor": 1.5898478359042558,
+      "mp3_sha256": "20a54917913cc65821968a395a40e59f4e6d2bfe73dcbaecf1949ab598fb8a74",
+      "ffprobe": {
+        "programs": [],
+        "streams": [
+          {
+            "codec_name": "mp3",
+            "sample_rate": "24000",
+            "channels": 1
+          }
+        ],
+        "format": {
+          "duration": "7.584000"
+        }
+      },
+      "independent_asr": {
+        "provider": "Groq",
+        "model": "whisper-large-v3",
+        "prompt": null,
+        "text": "Это настоящая русская речь на GPU. Начало и конец реплики должны быть слышны полностью."
+      }
+    },
+    {
+      "name": "en-ryan",
+      "input_text": "This is real speech on a Nosana GPU. The sentence ends here.",
+      "voice": "Ryan",
+      "language": "en",
+      "actual_provider": "nosana",
+      "fallback_used": false,
+      "speech_seconds": 5.6,
+      "mp3_seconds": 5.664,
+      "request_seconds": 9.233875138000002,
+      "real_time_factor": 1.6489062746428576,
+      "mp3_sha256": "15acda18a35f017b54685604dedea0baedd66b11c06a42738149a02a29dc94f4",
+      "ffprobe": {
+        "programs": [],
+        "streams": [
+          {
+            "codec_name": "mp3",
+            "sample_rate": "24000",
+            "channels": 1
+          }
+        ],
+        "format": {
+          "duration": "5.664000"
+        }
+      },
+      "independent_asr": {
+        "provider": "Groq",
+        "model": "whisper-large-v3",
+        "prompt": null,
+        "text": "This is real speech on a no sauna GPU. The sentence ends here."
+      }
+    },
+    {
+      "name": "ru-vivian",
+      "input_text": "Это второй голос. У каждого персонажа должен быть свой голос. Реплика заканчивается здесь.",
+      "voice": "Vivian",
+      "language": "ru",
+      "actual_provider": "nosana",
+      "fallback_used": false,
+      "speech_seconds": 8.4,
+      "mp3_seconds": 8.448,
+      "request_seconds": 13.259891507000006,
+      "real_time_factor": 1.5785585127380959,
+      "mp3_sha256": "818967f644d6cd0997850555cacc24cd5832617c0445df17555cccc42e72616d",
+      "ffprobe": {
+        "programs": [],
+        "streams": [
+          {
+            "codec_name": "mp3",
+            "sample_rate": "24000",
+            "channels": 1
+          }
+        ],
+        "format": {
+          "duration": "8.448000"
+        }
+      },
+      "independent_asr": {
+        "provider": "Groq",
+        "model": "whisper-large-v3",
+        "prompt": null,
+        "text": "Это второй голос. У каждого персонажа должен быть свой голос. Реплика заканчивается здесь."
+      }
+    }
+  ],
+  "independent_review": {
+    "model": "gpt-6.3-astra",
+    "preflight": "GO with explicit-offline privacy finding subsequently reproduced and fixed",
+    "final_source_controller": "bounded acceptance, no confirmed blockers; execution gates subsequently checked by parent",
+    "reviewers_did_not_listen_to_audio": true
+  },
+  "lifecycle": {
+    "job": "ACpUJ7AuiKMLqUJ7uvx1xSfiEA9VPzwnZBimqzXfc5cr",
+    "operation": "tts-final",
+    "timeout_seconds": 3600,
+    "new_rental_for_fix": false,
+    "native_stop_http": 200,
+    "chain_state": 2,
+    "job_status": "success",
+    "container_running_after_stop": false,
+    "credit_manager_stop_outcome": "already_terminal",
+    "settled_test_total_usd": 0.416,
+    "outstanding_reserved_usd": 0,
+    "temporary_inference_ci_secret_deleted_and_404_verified": true,
+    "temporary_readonly_provider_key_revoked_and_absence_verified": true
+  },
+  "limits": [
+    "Three short fixed non-sensitive utterances only; no long-form/realtime/production acceptance",
+    "ASR confirms words and boundaries, not subjective voice naturalness; proper-name spelling varies",
+    "Trusted-service provenance, not cryptographic GPU attestation; node operator sees prompts",
+    "No promotion to main or changes to existing production data; GPU lease stopped after test"
+  ]
+}

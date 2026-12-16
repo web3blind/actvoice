@@ -1,4 +1,7 @@
-# Offline Qwen runtime qualification (not GPU qualification)
+# Offline Qwen runtime qualification
+
+This page describes the CPU/offline build gates. Separate actual CUDA execution
+and its limits are recorded in [GPU qualification](nosana-gpu-qualification.md).
 
 ## What the image contains
 
@@ -23,7 +26,8 @@
   package receipts are logged. Docker builds are not claimed bit-identical
   (timestamps and apt transitive mirrors can vary).
 
-Startup checks CUDA **before model allocation**, verifies the entire approved
+Startup requires CUDA and BF16 support **before model allocation**, loads BF16
+without FP16 fallback, verifies the entire approved
 bundle and sets HF_HUB_OFFLINE/TRANSFORMERS_OFFLINE. Only local directories are
 passed to upstream loaders, `local_files_only=True`, `trust_remote_code=False`.
 Upstream loads the speech tokenizer from this bundled local subtree. No hidden
@@ -59,10 +63,13 @@ gh workflow run nosana-prototype.yml --ref agent/nosana-tts-prototype \
 The runtime job is reachable only from explicit dispatch; normal pushes run the
 legacy/full CPU test suite, not model downloads. One standard public
 `ubuntu-24.04` runtime job, timeout35min, contents read-only, no secrets, GPU,
-artifacts, cache export, registry publication or deployment. Disk admission requires
+artifacts, cache export or GPU deployment by default. An explicit trusted-branch
+`publish_runtime=true` gate alone grants packages-write and ephemeral registry login
+for GHCR publication; the login is removed afterwards. Disk admission requires
 30GB after cleaning unused SDKs **only on that disposable runner**. Multi-stage
 build removes pip/HF download caches in the same build layer. OCI revision labels
-carry the exact source SHA. The image is tagged only inside the ephemeral runner;
+carry the exact source SHA. Without the publication gate the image is tagged only
+inside the ephemeral runner;
 `docker image inspect .Id` is a local content ID, not an advertised registry digest.
 
 Qualification runs offline bundle/config verification, real SDK import, tiny CPU

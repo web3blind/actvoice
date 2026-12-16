@@ -1,13 +1,15 @@
-# Optional Nosana prototype — NOT GPU-qualified
+# Optional Nosana prototype — bounded GPU-qualified
+
+Actual immutable-image evidence and limitations: [GPU qualification](nosana-gpu-qualification.md).
 
 ## Scope and operator opt-in
 
 Existing free Edge→RHVoice behavior is unchanged by default, including factory
 return type. No job creation, wallet, payment, lifecycle key, training, cloning or
 automatic paid retry is implemented. Public pinned weights download only during
-explicit remote runtime image qualification, never application startup. Existing local/offline
-and edge-only factory modes remain unchanged; optional remote routing currently
-requires the default `free` mode. Existing API/MCP voice catalog consumers can
+explicit remote runtime image qualification, never application startup. Explicit local/offline/rhvoice modes keep Nosana-assigned speech in local RHVoice,
+never Edge or GPU. The optional factory wrapper is selected in default `free` mode;
+legacy factory return types remain unchanged. Existing API/MCP voice catalog consumers can
 reuse `list_voices` when the optional wrapper is enabled.
 
 Operator-only configuration (never accept endpoints/credentials in client JSON):
@@ -56,7 +58,7 @@ internet-facing ingress. Client connect/read deadlines 5/135s, bounded response,
 redirect rejection, no environment proxy/netrc, no inference retry. A stalled read
 can last its read timeout; this is not a separately cancellable HTTP total timer.
 
-## Qwen runtime: offline image, CUDA still unqualified
+## Qwen runtime: pinned offline image and BF16 CUDA
 
 `QwenCandidateEngine` remains fail-closed without a completion guard (before torch
 import). `app.nosana_runtime.engine_factory` now supplies the real offline loader
@@ -67,11 +69,13 @@ sequences before upstream slices away EOS; missing/nonterminal EOS, cap stop,
 multiple calls, malformed batches and stale completion fail closed. WAV/header
 alone is never completion evidence.
 
-Readiness requires CUDA, all model/tokenizer parameters and buffers on CUDA,
+Readiness requires CUDA with BF16 support (no FP16 fallback), all model/tokenizer parameters and buffers on CUDA,
 Russian/English, Ryan/Vivian and a guarded warmup. No voice cloning, instruction
 control, CPU fallback, automatic GPU lifecycle or paid retry. A real downloaded
-model image has been built on the standard remote CPU runner; this does **not**
-prove CUDA execution, VRAM, latency or audible RU/EN completeness/accent.
+model image is built on a standard remote CPU runner; that build alone does **not**
+prove CUDA. A separate bounded real GPU run now verifies RU/EN rendering,
+provenance, sampled device VRAM and request latency; see the linked qualification.
+Voice naturalness/accent and production readiness are not certified.
 
 Pinned public snapshots:
 
@@ -119,11 +123,17 @@ Command: `python -m pytest tests -q -s` (all legacy tests included).
 An explicit dispatch can additionally run the 35-minute standard CPU runtime-image
 qualification described in [nosana-runtime.md](nosana-runtime.md). That job alone
 downloads pinned weights and executes tiny CPU Transformers characterization,
-never Qwen CPU inference, GPU jobs or registry publication.
+never Qwen CPU inference or GPU rental. An additional explicit `publish_runtime=true`
+gate publishes the CPU-qualified image to GHCR and verifies its immutable pull.
+A separate manual `qualify_live_gpu=true` job can exercise an already-approved
+existing GPU endpoint, using only its short-lived inference bearer in one step.
+It cannot create, extend or pay for a GPU job. See the qualification guide.
 
 The first commit deliberately fails on the missing enum capability. The second
 makes that slice green and records connected worker/process-contract RED. Later
 GREEN checks execute actual TCP HTTP client→owned CPU fixture worker→WAV validation
 →RenderService→real FFmpeg MP3. The CI stdout includes exact commit SHA and synthetic
 render manifest. Additional boundary tests are CPU hardening/characterization,
-not separate claimed per-boundary RED/GREEN evidence. No binary artifacts stored.
+not separate claimed per-boundary RED/GREEN evidence. No binary artifacts are
+uploaded: the bounded live GPU job logs only fixed non-sensitive MP3 evidence
+as base64. Read exact job logs through the official API to recover it.
