@@ -13,6 +13,7 @@ class TTSProviderName(str, Enum):
     rhvoice = "rhvoice"
     openai_byo_key = "openai_byo_key"
     edge = "edge"
+    nosana = "nosana"
 
 
 class RenderStatus(str, Enum):
