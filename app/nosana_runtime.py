@@ -144,13 +144,15 @@ def require_cuda():
 def load_engine(bundle):
     # No model allocation is permitted before CUDA admission.
     torch = require_cuda()
+    if not torch.cuda.is_bf16_supported():
+        raise RuntimeError('BF16 CUDA support required; FP16 fallback forbidden')
     os.environ['HF_HUB_OFFLINE'] = '1'
     os.environ['TRANSFORMERS_OFFLINE'] = '1'
     verify_pinned_bundle(bundle)
     bundle = str(Path(bundle).resolve(strict=True))
     from qwen_tts import Qwen3TTSModel
     model = Qwen3TTSModel.from_pretrained(bundle, device_map='cuda:0',
-        dtype=torch.float16, attn_implementation='eager', local_files_only=True,
+        dtype=torch.bfloat16, attn_implementation='eager', local_files_only=True,
         trust_remote_code=False)
     # Upstream loads speech_tokenizer from this local model tree. Explicitly
     # check its tensors as well as model parameters/buffers before admission.
