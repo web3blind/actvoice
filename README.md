@@ -12,6 +12,32 @@ ActVoice is designed as a server-side audio drama studio:
 - the server renders voices, ambience, cues, and final MP3 artifacts;
 - no built-in LLM dependency is required for the MVP.
 
+## From an idea to a scene / Из мысли в сцену
+
+Use a writing-capable agent with the [local MCP server](#run-mcp-server). Your agent writes the script in conversation. ActVoice stages the approved text. No extra writing model or skill is needed in ActVoice. Type your idea or use your device’s dictation.
+
+**Try this in your agent:**
+
+> My idea: the last train stops at a station that no longer exists. Offer three distinct story openings and wait for my choice. Then draft a short scene that makes sense with sound alone. Label speakers, pauses and sound cues. Tell me what a listener will learn from each sound. Let me revise the script. Do not write to ActVoice or render until I approve the final version and the voice provider. Do not publish the result.
+
+**Пример для агента с подключённым [локальным MCP-сервером](#run-mcp-server):**
+
+> Моя мысль: последний поезд останавливается на станции, которой больше нет. Предложи три разные завязки и дождись моего выбора. Затем напиши короткую сцену, понятную на слух без картинки. Укажи, кто говорит, где паузы и какие звуки нужны. Объясни, что слушатель поймёт по каждому звуку. Дай мне внести правки. Не записывай ничего в ActVoice и не запускай озвучку, пока я не утвержу итоговый текст и выбор голосового сервиса. Не публикуй результат.
+
+Замените первую фразу своей мыслью. Её можно надиктовать средствами устройства. Сценарий пишет ваш агент в диалоге, а ActVoice ставит утверждённую сцену. Отдельная языковая модель или навык в ActVoice не нужны.
+
+**Agent checklist / Порядок действий для агента**
+
+1. `list_voices` — check voices before approval. До согласования проверьте доступные голоса.
+2. After approval only / Только после согласования: `create_audio_drama_project`, `add_character`, `add_scene`.
+3. `add_dialogue_line` — use the character ID as `speaker_id` and set `pause_after_ms`. Передайте идентификатор персонажа и паузу в миллисекундах.
+4. `add_sound_cue` — use the returned line ID for [relative timing](#production-sound-timing). Привяжите звук к реплике по её идентификатору, например через `after_line`.
+5. `render_final_mix` — check the job status with `get_render_status` if needed. On success use `get_final_artifact` with the project ID. Проверьте статус задания и получите сведения о готовом файле по идентификатору проекта.
+
+Keep keys out of prompts. Local MCP does not guarantee offline processing: your agent and cloud voices may send text to external services. Use fictional material for trials.
+
+Не вставляйте ключи в запрос. Локальный MCP не гарантирует работу без сети: агент и облачная озвучка могут отправлять текст внешним сервисам. Для пробы используйте вымышленную историю.
+
 ## MVP Modes
 
 TTS provider modes:
