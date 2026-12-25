@@ -7,6 +7,7 @@ from mcp.server.fastmcp import FastMCP
 
 from app.auth import AgentAuthStore, AgentRegistrationRequest
 from app.mcp_tools import ActVoiceTools
+from app.chutes_render import MAX_LINES, TARIFF, parse_script
 from app.store import ProjectStore
 
 
@@ -64,6 +65,39 @@ def create_mcp_server(store: Optional[ProjectStore] = None, auth_store: Optional
         """List installed TTS voices exposed by the server."""
 
         return tools.list_voices()
+
+    @mcp.tool()
+    def prepare_scene(mode: str, lines: list[str], language: str = "ru") -> dict[str, Any]:
+        """Prepare a bounded two-voice handoff only. Never starts a render or rental.
+
+        Use Ryan: or Vivian: as role labels. Ask the author to choose edge,
+        rhvoice, nosana or chutes. Never supply credentials or auto-confirm.
+        """
+        steps = {
+            "edge": "Select Edge voices via list_voices. Text goes to Microsoft.",
+            "rhvoice": "Select installed RHVoice voices via list_voices; use local mode for offline speech.",
+            "nosana": "Use the local Nosana session runner. Review rental terms on your device first.",
+            "chutes": "Paste this dialogue into the separate ActVoice Chutes studio. Review requests and the estimated USD tariff, then approve there. On interruption, save completed audio and check usage; never retry automatically.",
+        }
+        max_lines = MAX_LINES if mode == "chutes" else 8
+        if mode not in steps or language not in ("ru", "en") or not 1 <= len(lines) <= max_lines:
+            raise ValueError("Invalid mode, language or line count")
+        if any(len(line) > 240 or not line.isprintable() for line in lines):
+            raise ValueError("Invalid dialogue line")
+        try:
+            parsed = parse_script("\n".join(lines))
+            if mode != "chutes" and sum(len(speech) for _, speech in parsed) > 1000:
+                raise ValueError
+        except ValueError:
+            raise ValueError("Invalid voice or speech length") from None
+        return {
+            "mode": mode, "language": language,
+            "script": "\n".join(lines),
+            "requires_separate_payment_approval": mode in ("nosana", "chutes"),
+            "next_step": steps[mode],
+            "requests": len(lines) if mode == "chutes" else None,
+            "tariff": TARIFF if mode == "chutes" else None,
+        }
 
     @mcp.tool()
     def create_audio_drama_project(

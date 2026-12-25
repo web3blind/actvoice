@@ -7,6 +7,7 @@ from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel
 
 from app.auth import AgentAuthStore, AgentRegistrationRequest
+from app.mcp_guide import render_mcp_guide
 from app.models import Character, DialogueLine, Scene, SoundCue
 from app.render import RenderService
 from app.render_queue import RenderQueue
@@ -73,7 +74,17 @@ HOME_HTML = """<!doctype html>
       <h1>ActVoice</h1>
       <p class="tagline">Audio drama studio for humans and AI agents.</p>
       <p>ActVoice turns a text project manifest into a rendered audio drama: characters, voices, scenes, dialogue, ambience, sound cues, and a final MP3 artifact.</p>
+      <p><a href="/mcp-guide?lang=en">MCP guide: from an idea to an approved scene</a></p>
     </header>
+
+    <section class="card" aria-labelledby="studio-en">
+      <h2 id="studio-en">Make a scene</h2>
+      <p>Keep using the free Edge → RHVoice workflow through the guide, API or MCP, or choose a provider studio in your browser. Review the quote before approving any paid launch.</p>
+      <p><a href="/mcp-guide?lang=en">Free workflow and provider guide</a></p>
+      <p><a href="/nosana?lang=en">Open Nosana studio</a> — your own temporary key, a rental quote and one explicit launch.</p>
+      <p><a href="/chutes-login?lang=en">Sign in with Chutes — no API key needed</a> — use your account, preview the lines for free, then explicitly approve each paid render. Sign-in never starts rendering.</p>
+      <p><a href="/chutes?lang=en">Open Chutes studio (BYOK)</a> — use your own temporary API key instead; separate from OAuth sign-in.</p>
+    </section>
 
     <section class="card" aria-labelledby="accessibility-en">
       <h2 id="accessibility-en">Screen-reader friendly workflow</h2>
@@ -180,7 +191,17 @@ curl -L -o final_mix.mp3 https://actvoice.xyz/api/projects/[PROJECT_ID]/artifact
       <h1>ActVoice</h1>
       <p class="tagline">Студия аудиоспектаклей для людей и AI-агентов.</p>
       <p>ActVoice превращает текстовый манифест проекта в готовый аудиоспектакль: персонажи, голоса, сцены, реплики, атмосфера, звуковые события и финальный MP3-файл.</p>
+      <p><a href="/mcp-guide?lang=ru">Руководство MCP: из мысли в утверждённую сцену</a></p>
     </header>
+
+    <section class="card" aria-labelledby="studio-ru">
+      <h2 id="studio-ru">Создайте сцену</h2>
+      <p>Бесплатный Edge → RHVoice остаётся доступен через руководство, API и MCP. Также можно выбрать студию провайдера в браузере. Перед платным запуском проверьте котировку.</p>
+      <p><a href="/mcp-guide?lang=ru">Бесплатный режим и руководство по провайдерам</a></p>
+      <p><a href="/nosana?lang=ru">Открыть студию Nosana</a> — свой временный ключ, котировка аренды и один явный запуск.</p>
+      <p><a href="/chutes-login?lang=ru">Войти через Chutes — без API-ключа</a> — свой аккаунт, бесплатная проверка реплик и отдельное подтверждение каждой платной озвучки. Вход не запускает озвучку.</p>
+      <p><a href="/chutes?lang=ru">Открыть студию Chutes (BYOK)</a> — отдельный способ со своим временным API-ключом, без OAuth.</p>
+    </section>
 
     <section class="card" aria-labelledby="accessibility-ru">
       <h2 id="accessibility-ru">Удобный workflow для скринридера</h2>
@@ -295,6 +316,8 @@ curl -L -o final_mix.mp3 https://actvoice.xyz/api/projects/[PROJECT_ID]/artifact
   };
 
   function preferredLanguage() {
+    const requested = new URLSearchParams(window.location.search).get('lang');
+    if (requested === 'ru' || requested === 'en') return requested;
     const saved = window.localStorage.getItem('actvoice-language');
     if (saved === 'ru' || saved === 'en') return saved;
     const browserLanguage = (navigator.language || navigator.userLanguage || 'en').toLowerCase();
@@ -375,6 +398,11 @@ def require_agent_key(authorization: str | None = Header(default=None)) -> None:
 @app.get("/", response_class=HTMLResponse)
 def homepage() -> str:
     return HOME_HTML
+
+
+@app.get("/mcp-guide", response_class=HTMLResponse)
+def mcp_guide(lang: str = "en") -> str:
+    return render_mcp_guide(lang)
 
 
 @app.post("/api/agents/register")

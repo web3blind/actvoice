@@ -2,6 +2,58 @@
 
 Accessible-first audio drama production service for humans and AI agents.
 
+## Try the web studios
+
+Start at [ActVoice](https://actvoice.xyz/?lang=en). [Sign in with Chutes](https://actvoice.xyz/chutes-login?lang=en) or use a [temporary Chutes key](https://actvoice.xyz/chutes?lang=en). For on-demand GPU rental, use the [Nosana studio](https://actvoice.xyz/nosana?lang=en). Preview does not launch a paid job. Review the text and provider terms before approving generation.
+
+Try this two-voice English scene, *Tomorrow*:
+
+```text
+Ryan: You said we were the first people to land on this moon. So whose footprints are those?
+Vivian: They're ours, Captain. Look at the date on your watch. We've been here tomorrow.
+```
+
+## Choose how to stage a scene
+
+The connected agent drafts and revises the script. It does not need a writing model
+inside ActVoice. Ask it for three openings, pick one, then review the dialogue out loud
+before approving production. See `/mcp-guide` on a server running this version.
+
+For a short dialogue, call `prepare_scene` via MCP with `language` (`ru` or `en`),
+`lines` (e.g. `["Ryan: Hello!", "Vivian: Who is there?"]`) and one `mode`:
+
+- `edge`: online speech; assign actual voices from `list_voices`.
+- `rhvoice`: installed voices; select local mode for offline speech.
+- `nosana`: [user-operated session](docs/nosana-session.md) with its own rental approval.
+- `chutes`: copy the approved dialogue into the optional [OAuth studio](docs/chutes-oauth.md).
+
+This handoff is text only. It does not probe availability, authorize spending, transfer
+keys, copy effects or trigger a render. Ryan and Vivian are role labels for free modes.
+Existing projects can still use the standard production tools without this step.
+
+### Isolated Chutes studio
+
+Use a trusted HTTPS origin with the [OAuth isolation and shared ledger controls](docs/chutes-oauth.md). Set
+`ACTVOICE_CHUTES_ENABLE=1` and point `ACTVOICE_CHUTES_STATE` at a persistent,
+private directory (absolute path, mode 0700, outside the web root). Run one process:
+
+```sh
+uvicorn app.chutes_studio:create_app --factory --workers 1 --host 127.0.0.1 --no-access-log
+```
+
+Keep proxy request logs off for this origin, including callbacks. Never expose the
+OAuth client secret to MCP. Review the [render boundary](docs/chutes-render.md).
+The user signs in and approves an exact script before generation. Each approval lasts
+three minutes and is single-use. The session lasts up to three hours. Before approval, check the number of
+requests and the estimated compute rate. A scene can have up to 64 labeled lines
+(240 characters each including the label), 12,000 spoken characters and 30 minutes
+of audio. There is no daily scene quota. Starts are at least 60 seconds apart per
+identity, with one active scene per identity and two across the instance. A disconnect cannot undo a dispatched request. Check Chutes
+usage before retrying. These are request limits, **not** a dollar ceiling.
+The usage ledger stores a hash of the account identifier, time and line count;
+old records are removed at the next admission after 24 hours. Do not delete it to
+restart the service. No operator payment fallback is configured.
+
 ## Experimental optional Nosana provider — actual GPU-qualified prototype
 
 The `agent/nosana-tts-prototype` branch adds an **off-by-default provider** for
@@ -18,10 +70,9 @@ reports 185 passed and two RHVoice-dependent skips; its synthetic fixtures are
 not GPU evidence. [Protocol](docs/nosana-prototype.md) and
 [runtime setup](docs/nosana-runtime.md) document the boundaries.
 
-This is not a permanent public GPU endpoint or production promotion. The paid
-qualification lease was stopped afterwards. The existing public site is bilingual
-API/MCP documentation, not a visual scene editor; the Nosana path remains in this
-experimental branch. Request latency was slower than real-time, and three short
+This is not a permanent public GPU endpoint. The paid qualification lease was
+stopped afterwards. The [hosted studio](docs/nosana-hosted.md) launches a separate
+session on user approval. Request latency was slower than real-time, and three short
 samples are not long-form or subjective voice-naturalness acceptance.
 
 Domain target: `actvoice.xyz`
@@ -33,6 +84,32 @@ ActVoice is designed as a server-side audio drama studio:
 - the server stores project manifests;
 - the server renders voices, ambience, cues, and final MP3 artifacts;
 - no built-in LLM dependency is required for the MVP.
+
+## From an idea to a scene / Из мысли в сцену
+
+Use a writing-capable agent with the [local MCP server](#run-mcp-server). Your agent writes the script in conversation. ActVoice stages the approved text. No extra writing model or skill is needed in ActVoice. Type your idea or use your device’s dictation.
+
+**Try this in your agent:**
+
+> My idea: the last train stops at a station that no longer exists. Offer three distinct story openings and wait for my choice. Then draft a short scene that makes sense with sound alone. Label speakers, pauses and sound cues. Tell me what a listener will learn from each sound. Let me revise the script. Do not write to ActVoice or render until I approve the final version and the voice provider. Do not publish the result.
+
+**Пример для агента с подключённым [локальным MCP-сервером](#run-mcp-server):**
+
+> Моя мысль: последний поезд останавливается на станции, которой больше нет. Предложи три разные завязки и дождись моего выбора. Затем напиши короткую сцену, понятную на слух без картинки. Укажи, кто говорит, где паузы и какие звуки нужны. Объясни, что слушатель поймёт по каждому звуку. Дай мне внести правки. Не записывай ничего в ActVoice и не запускай озвучку, пока я не утвержу итоговый текст и выбор голосового сервиса. Не публикуй результат.
+
+Замените первую фразу своей мыслью. Её можно надиктовать средствами устройства. Сценарий пишет ваш агент в диалоге, а ActVoice ставит утверждённую сцену. Отдельная языковая модель или навык в ActVoice не нужны.
+
+**Agent checklist / Порядок действий для агента**
+
+1. `list_voices` — check voices before approval. До согласования проверьте доступные голоса.
+2. After approval only / Только после согласования: `create_audio_drama_project`, `add_character`, `add_scene`.
+3. `add_dialogue_line` — use the character ID as `speaker_id` and set `pause_after_ms`. Передайте идентификатор персонажа и паузу в миллисекундах.
+4. `add_sound_cue` — use the returned line ID for [relative timing](#production-sound-timing). Привяжите звук к реплике по её идентификатору, например через `after_line`.
+5. `render_final_mix` — check the job status with `get_render_status` if needed. On success use `get_final_artifact` with the project ID. Проверьте статус задания и получите сведения о готовом файле по идентификатору проекта.
+
+Keep keys out of prompts. Local MCP does not guarantee offline processing: your agent and cloud voices may send text to external services. Use fictional material for trials.
+
+Не вставляйте ключи в запрос. Локальный MCP не гарантирует работу без сети: агент и облачная озвучка могут отправлять текст внешним сервисам. Для пробы используйте вымышленную историю.
 
 ## MVP Modes
 

@@ -1,0 +1,28 @@
+:root {color-scheme:dark; font-family:system-ui,sans-serif; background:#0b0e13; color:#f4f4f5; line-height:1.6}
+* {box-sizing:border-box}
+body {margin:0}
+main {max-width:52rem; margin:auto; padding:1.2rem}
+h1 {line-height:1.2; font-size:clamp(1.7rem,5vw,2.4rem)}
+section, fieldset {border:1px solid #536078; border-radius:.8rem; padding:1rem; margin:1.2rem 0; min-width:0}
+label {display:block; margin-top:.8rem; font-weight:600}
+input, textarea, select, button {font:inherit; border:1px solid #8190a8; border-radius:.4rem; padding:.6rem; color:inherit; background:#151c27; max-width:100%}
+input:not([type=checkbox]), textarea, select {display:block; width:100%; margin-top:.3rem}
+input[type=checkbox] {width:1.3rem; height:1.3rem; vertical-align:middle; margin-right:.6rem}
+button {cursor:pointer; min-height:44px; margin-block:.4rem}
+button:not(:disabled):hover {background:#294238}
+button:disabled {opacity:.65; cursor:not-allowed}
+#start, #connect, #preview {background:#145238}
+a {color:#8fddc1; overflow-wrap:anywhere}
+a, input, button, select, textarea, [tabindex] {scroll-margin-block:1rem}
+:focus-visible {outline:3px solid #ffd16b; outline-offset:3px}
+#status, #verification {min-height:1.6em}
+#verification, #quote {font-weight:600}
+pre {white-space:pre-wrap; overflow-wrap:anywhere; font:inherit}
+#script {max-height:24rem; overflow:auto; border-left:3px solid #8190a8; padding:.6rem}
+p {overflow-wrap:anywhere}
+nav {display:flex; flex-wrap:wrap; gap:.5rem}
+[aria-pressed=true] {border:2px solid #8fddc1}
+[hidden] {display:none!important}
+.skip {position:absolute; left:1rem; top:0; transform:translateY(-150%); background:#0b0e13; padding:.6rem; z-index:2}
+.skip:focus {transform:none}
+@media (max-width:400px) {main {padding:.75rem} section,fieldset {padding:.7rem} button {width:100%} nav button {width:auto}}
