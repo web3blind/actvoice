@@ -8,6 +8,10 @@ ActVoice predates the hackathon. The December 2026 entry adds Chutes (Bittensor 
 
 [Project proposal and walkthrough](docs/BITTENSOR.md) · [Watch the pitch with real audio (MP4)](https://raw.githubusercontent.com/web3blind/actvoice/main/docs/ActVoice-Bittensor.mp4)
 
+## License
+
+The ActVoice software is licensed under the [MIT License](LICENSE). This grant does not cover third-party models, dependencies or the demo video.
+
 ## Try the web studios
 
 Start at [ActVoice](https://actvoice.xyz/?lang=en). [Sign in with Chutes](https://actvoice.xyz/chutes-login?lang=en) or use a [temporary Chutes key](https://actvoice.xyz/chutes?lang=en). For on-demand GPU rental, use the [Nosana studio](https://actvoice.xyz/nosana?lang=en). Preview does not launch a paid job. Review the text and provider terms before approving generation.
